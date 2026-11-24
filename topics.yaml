@@ -10,7 +10,7 @@
 #   with {name, short} (short is the map label).
 merge: []
 rename:
-  0: {name: "Microbially induced carbonate precipitation", short: "MICP"}
+  0: {name: "Microbially induced carbonate precipitation", short: "Biomineralization"}
   1: {name: "Gas hydrates in sediments", short: "Gas hydrates"}
   2: {name: "Electrodes, fuel cells and batteries", short: "Electrochemical devices"}
   3: {name: "Inks, printing and droplet absorption", short: "Inks and printing"}
