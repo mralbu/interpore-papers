@@ -12,7 +12,9 @@
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     } catch {}
   </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="logo.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.1.14/dist.min.js" integrity="sha256-BZs9dCF93d5VJUgojI/H2++LbrcE6UXIPnZ2mC4PCAM=" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.js" integrity="sha256-A8J5MetgOvHTNYV56Yher9tqL1+pkpVXs+d9fpnQbQM=" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha256-cXvJrnhTth8PdkVd3fDs1PUnp4P0LeKsJGhImcHEYlg=" crossorigin="anonymous">
@@ -25,9 +27,9 @@
 </head>
 <body>
   <header class="bar">
-    <!-- Home: resets search, filters, selection and view (also Ctrl+Home). The mark is
-         this site's own (grains around a pore), not the society's logo. -->
-    <h1><a id="home" class="brand" href="./" title="InterPore Explorer: back to the start (Ctrl+Home)"><svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><g fill="var(--bg)"><circle cx="10.5" cy="10.5" r="5.1"/><circle cx="21.5" cy="10.5" r="5.1"/><circle cx="10.5" cy="21.5" r="5.1"/><circle cx="21.5" cy="21.5" r="5.1"/></g></svg><span>InterPore Explorer</span></a></h1>
+    <!-- Home: resets search, filters, selection and view (also Ctrl+Home). The mark is a
+         one-colour redrawing of the InterPore logo (a cube with a sphere inside). -->
+    <h1><a id="home" class="brand" href="./" title="Back to the start (Ctrl+Home). Drag the cube to spin it."><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><defs><mask id="ip-holes"><rect width="32" height="32" fill="#fff"/><g fill="#000"><ellipse cx="16" cy="8.25" rx="7.7" ry="5.2"/><ellipse cx="16" cy="8.25" rx="7.7" ry="5.2" transform="rotate(120 16 16)"/><ellipse cx="16" cy="8.25" rx="7.7" ry="5.2" transform="rotate(240 16 16)"/></g></mask></defs><circle cx="16" cy="16" r="9.8" fill="currentColor" opacity="0.45"/><polygon points="16.00,0.50 29.42,8.25 29.42,23.75 16.00,31.50 2.58,23.75 2.58,8.25" fill="currentColor" mask="url(#ip-holes)"/></svg><span>InterPore Explorer</span></a></h1>
     <nav class="views" role="tablist" aria-label="View">
       <button role="tab" data-view="list" aria-selected="true">List</button>
       <button role="tab" data-view="map" aria-selected="false">Map</button>
@@ -36,6 +38,8 @@
     <span id="count" class="muted"></span>
     <nav class="links" aria-label="Site">
       <a class="src" href="https://events.interpore.org/" target="_blank" rel="noopener">events.interpore.org</a>
+      <!-- Keyboard outline from Lucide (ISC licence). -->
+      <button id="keys-open" class="keys-btn" type="button" aria-haspopup="dialog" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></svg><span>Keyboard shortcuts</span></button>
       <a class="gh" href="https://github.com/mralbu/interpore-papers" target="_blank" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
       <a class="about-link" href="about.html" title="About this site, how it was built"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>About</span></a>
     </nav>
@@ -196,5 +200,22 @@
       </section>
     </article>
   </aside>
+  <dialog id="keys" class="keys" aria-labelledby="keys-title">
+    <div class="keys-head">
+      <h2 id="keys-title">Keyboard shortcuts</h2>
+      <button class="icon" type="button" data-close aria-label="Close" title="Close (Esc)">×</button>
+    </div>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>Esc</kbd></dt><dd>In the search box: clear it, then leave it. Elsewhere: close the abstract</dd>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next / previous abstract in the list order</dd>
+      <dt><kbd>R</kbd></dt><dd>Reading mode for the open abstract</dd>
+      <dt><kbd>M</kbd></dt><dd>Show the open abstract on the map</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Home</kbd></dt><dd>Back to the start: clear search, filters and selection</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl>
+    <p class="muted small">Search, filters, view and the open abstract are kept in the address,
+      so a copied link opens the same view, and Back and Forward step through your changes.</p>
+  </dialog>
 </body>
 </html>

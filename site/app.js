@@ -86,6 +86,7 @@ function render() {
   renderResults();
   updateFormatCounts();
   updateTopicCounts();
+  saveUrl();
 }
 
 // ---- Map ---------------------------------------------------------------------
@@ -355,7 +356,7 @@ function sessionText(p) {
 function select(id) {
   const p = state.byId.get(id);
   state.selected = p ? id : null;
-  if (location.hash.slice(1) !== (p ? id : "")) history.replaceState(null, "", p ? `#${id}` : location.pathname);
+  saveUrl();
   const panel = $("detail");
   if (!p) {
     panel.hidden = true;
@@ -538,24 +539,115 @@ function focus(id, minZoom = 1.2) {
 // Back to the entry view: no search, every filter cleared, nothing selected, the
 // list from the top and the map zoomed out. Widths, theme and reading mode stay.
 function resetApp() {
-  $("search").value = "";
   $("search").blur();
-  state.matches = state.hitRank = state.hits = null;
-  $("sort").querySelector('[value="relevance"]').disabled = true;
-  $("sort").value = state.sort = "newest";
-  state.format = $("format").value = "";
-  state.hiddenTopics.clear();
-  state.topics.sync?.();
-  state.session = null;
-  $("session-field").hidden = true;
-  const years = state.papers.map((p) => p.year);
-  setYears(Math.min(...years), Math.max(...years)); // renders
-  select(null);
-  history.replaceState(null, "", location.pathname);
+  window.spinLogo?.();
+  applyUrl("");
+  saveUrl(true);
   deck?.setProps({ initialViewState: { target: [WORLD / 2, WORLD / 2, 0], zoom: state.zoom, minZoom: state.zoom - 1, maxZoom: 7, transitionDuration: 400 } });
-  setView("list");
   $("list-view").scrollTop = 0;
-  render();
+}
+
+// Next/previous abstract in the list's order (filters and sort applied), from the open one.
+function step(delta) {
+  const items = state.listItems || [];
+  if (!items.length) return;
+  const i = items.findIndex((p) => p.id === state.selected);
+  const next = items[i < 0 ? (delta > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, i + delta))];
+  if (!next || next.id === state.selected) return;
+  if (state.view === "map") focus(next.id, 0);
+  else {
+    select(next.id);
+    scrollListTo(next.id);
+  }
+}
+
+// ---- State in the address ------------------------------------------------------
+// #v=map&q=gas&y=2020-2024&f=Poster&s=2024~Name&t=1.4.9&sort=title&id=IP2024-12
+// Only what differs from the entry view is written; t lists shown topics, or xt the
+// hidden ones, whichever is shorter. Old links (#IP2024-12, #history) still work.
+// Changes push a history entry, but changes in quick succession (typing) replace it.
+
+let urlTimer;
+let urlApplying = false;
+let lastPush = 0;
+
+function urlFromState() {
+  const u = new URLSearchParams();
+  if (state.view !== "list") u.set("v", state.view);
+  const q = $("search").value.trim();
+  if (q) u.set("q", q);
+  if (state.yearMin !== state.yearLo || state.yearMax !== state.yearHi)
+    u.set("y", state.yearMin === state.yearMax ? `${state.yearMin}` : `${state.yearMin}-${state.yearMax}`);
+  if (state.format) u.set("f", state.format);
+  if (state.session) u.set("s", `${state.session.year}~${state.session.name}`);
+  if (state.hiddenTopics.size) {
+    const shown = [...state.topics.keys()].filter((k) => !state.hiddenTopics.has(k));
+    if (shown.length < state.hiddenTopics.size) u.set("t", shown.join(".") || "none");
+    else u.set("xt", [...state.hiddenTopics].sort((a, b) => a - b).join("."));
+  }
+  if (state.sort !== (q ? "relevance" : "newest")) u.set("sort", state.sort);
+  if (state.selected) u.set("id", state.selected);
+  const h = u.toString();
+  // A lone abstract keeps the short form of the old links.
+  return h === `id=${encodeURIComponent(state.selected)}` ? `#${state.selected}` : h ? `#${h}` : "";
+}
+
+function saveUrl(now = false) {
+  if (urlApplying || !state.ready) return;
+  clearTimeout(urlTimer);
+  if (!now) return void (urlTimer = setTimeout(() => saveUrl(true), 250));
+  const hash = urlFromState();
+  if (hash === location.hash || (!hash && !location.hash)) return;
+  const url = hash || location.pathname + location.search;
+  if (Date.now() - lastPush < 1000) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  lastPush = Date.now();
+}
+
+function applyUrl(hash) {
+  const raw = decodeURIComponent(hash.replace(/^#/, ""));
+  let u;
+  if (!hash.includes("=")) {
+    u = new URLSearchParams();
+    if (raw === "history") u.set("v", "history");
+    else if (raw) u.set("id", raw);
+  } else u = new URLSearchParams(hash.replace(/^#/, ""));
+
+  urlApplying = true;
+  try {
+    $("search").value = u.get("q") || "";
+    if (search) updateMatches();
+    const y = (u.get("y") || "").split("-").filter(Boolean).map(Number).filter(Number.isInteger);
+    const clamp = (v) => Math.max(state.yearLo, Math.min(state.yearHi, v));
+    const [a, b] = y.length ? [clamp(y[0]), clamp(y[1] ?? y[0])] : [state.yearLo, state.yearHi];
+    showYears(Math.min(a, b), Math.max(a, b));
+    const f = u.get("f") || "";
+    state.format = [...$("format").options].some((o) => o.value === f) ? f : "";
+    $("format").value = state.format;
+    const s = u.get("s")?.match(/^(\d{4})~(.+)$/s);
+    showSession(s ? { year: Number(s[1]), name: s[2] } : null);
+    state.hiddenTopics.clear();
+    const ids = (k) => new Set((u.get(k) || "").split(".").filter((x) => x !== "").map(Number));
+    if (u.has("t")) {
+      const shown = ids("t");
+      for (const k of state.topics.keys()) if (!shown.has(k)) state.hiddenTopics.add(k);
+    } else if (u.has("xt")) for (const k of ids("xt")) if (state.topics.has(k)) state.hiddenTopics.add(k);
+    state.topics.sync?.();
+    const sort = u.get("sort");
+    const sortEl = $("sort");
+    if (sort && [...sortEl.options].some((o) => o.value === sort && !o.disabled)) sortEl.value = state.sort = sort;
+    else if (!state.matches) sortEl.value = state.sort = "newest";
+    const v = u.get("v");
+    setView(["list", "map", "history"].includes(v) ? v : "list");
+    render();
+    const id = u.get("id");
+    if (id && state.byId.has(id)) {
+      if (id !== state.selected) focus(id);
+      else scrollListTo(id);
+    } else select(null);
+  } finally {
+    urlApplying = false;
+  }
 }
 
 // ---- List view -------------------------------------------------------------
@@ -645,7 +737,7 @@ function scrollListTo(id) {
   if (state.view !== "list") return;
   let el = $("list").querySelector(`[data-id="${CSS.escape(id)}"]`);
   if (!el) {
-    const i = state.listItems.findIndex((p) => p.id === id);
+    const i = (state.listItems || []).findIndex((p) => p.id === id);
     if (i < 0) return;
     appendCards(i + PAGE);
     el = $("list").querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -690,6 +782,7 @@ function setView(view) {
   try {
     localStorage.setItem("view", view);
   } catch {}
+  saveUrl();
 }
 
 // ---- Resizable sidebars -------------------------------------------------------
@@ -839,11 +932,24 @@ function updateTopicCounts() {
 
 // A session (mini-symposium) is specific to one meeting.
 function setSession(s) {
+  showSession(s);
+  $("list-view").scrollTop = 0;
+  render();
+}
+
+function showSession(s) {
   state.session = s;
   $("session-field").hidden = !s;
   $("session-name").textContent = s ? `InterPore${s.year} · ${s.name}` : "";
-  $("list-view").scrollTop = 0;
-  render();
+}
+
+// Years without the change event (no render): for restoring a state.
+function showYears(a, b) {
+  [state.yearMin, state.yearMax] = [a, b];
+  $("year-min").value = a;
+  $("year-max").value = b;
+  for (const id of ["year-min", "year-max"]) $(id).classList.remove("bad");
+  $("years-reset").hidden = a === state.yearLo && b === state.yearHi;
 }
 
 function setYears(lo, hi) {
@@ -857,6 +963,7 @@ function setupYears() {
   const lo = Math.min(...years);
   const hi = Math.max(...years);
   state.yearSpan = `${lo}–${hi}`;
+  [state.yearLo, state.yearHi] = [lo, hi];
   const minEl = $("year-min"), maxEl = $("year-max");
   for (const el of [minEl, maxEl]) Object.assign(el, { min: lo, max: hi, step: 1 });
   minEl.placeholder = lo;
@@ -929,16 +1036,30 @@ function setupSearch() {
     clearTimeout(timer);
     timer = setTimeout(runSearch, 150);
   });
+  // Esc clears the box, a second Esc leaves it (the page's Esc then closes the abstract).
+  $("search").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    clearTimeout(timer);
+    if ($("search").value) setSearch("");
+    else $("search").blur();
+  });
 }
 
 function runSearch() {
+  updateMatches();
+  if ($("search").value.trim()) $("list-view").scrollTop = 0;
+  render();
+}
+
+// Search state from the box's text (no render).
+function updateMatches() {
   const q = $("search").value.trim();
   const sortEl = $("sort");
   if (!q) {
     state.matches = state.hitRank = state.hits = null;
     sortEl.querySelector('[value="relevance"]').disabled = true;
     if (state.sort === "relevance") sortEl.value = state.sort = state.sortBeforeSearch || "newest";
-    render();
     return;
   }
   const hits = search.search(q);
@@ -950,8 +1071,6 @@ function runSearch() {
     state.sortBeforeSearch = state.sort;
     sortEl.value = state.sort = "relevance";
   }
-  $("list-view").scrollTop = 0;
-  render();
 }
 
 function setSearch(q) {
@@ -1291,7 +1410,6 @@ async function main() {
   try {
     view = localStorage.getItem("view") || "list";
   } catch {}
-  if (location.hash === "#history") view = "history";
   setView(["list", "map", "history"].includes(view) ? view : "list");
   $("close").addEventListener("click", () => select(null));
   $("wide").addEventListener("click", () => setWide(!$("detail").classList.contains("wide")));
@@ -1309,6 +1427,7 @@ async function main() {
   });
   $("d-map").addEventListener("click", () => showOnMap(state.selected));
   $("d-copy").addEventListener("click", async () => {
+    saveUrl(true);
     $("d-copy").textContent = (await copyText(location.href)) ? "Copied" : "Copy failed";
     setTimeout(() => ($("d-copy").textContent = "Copy link"), 1500);
   });
@@ -1323,7 +1442,15 @@ async function main() {
       return resetApp();
     }
     if (e.target.matches("input, select, textarea") || e.target.isContentEditable) return;
-    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("keys").open) return;
+    if (e.key === "?") {
+      e.preventDefault();
+      $("keys").showModal();
+    } else if (e.key === "j" || e.key === "k") {
+      e.preventDefault();
+      if (state.view === "history") setView("list");
+      step(e.key === "j" ? 1 : -1);
+    } else if (e.key === "/") {
       e.preventDefault();
       if (state.view === "history") setView("list");
       $("search").focus();
@@ -1332,14 +1459,24 @@ async function main() {
     else if (e.key === "r" && state.selected) setWide(!$("detail").classList.contains("wide"));
     else if (e.key === "m" && state.selected) showOnMap(state.selected);
   });
-  window.addEventListener("hashchange", () => {
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (h === "history") setView("history");
-    else focus(h);
+  $("keys-open").addEventListener("click", () => $("keys").showModal());
+  $("keys").addEventListener("click", (e) => {
+    // A click on the backdrop (outside the box) or on × closes it.
+    const r = $("keys").getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (outside || e.target.closest("[data-close]")) $("keys").close();
   });
-  render();
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (h && h !== "history") focus(h);
+  // Back/Forward and edited addresses (hashchange alone covers browsers that skip popstate).
+  const onUrl = () => {
+    if (location.hash === urlFromState() || (!location.hash && !urlFromState())) return;
+    clearTimeout(urlTimer);
+    applyUrl(location.hash);
+  };
+  window.addEventListener("popstate", onUrl);
+  window.addEventListener("hashchange", onUrl);
+  if (location.hash) applyUrl(location.hash);
+  else render();
+  state.ready = true;
 
   // Meeting places for the list's year headings.
   loadHistory()

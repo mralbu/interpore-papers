@@ -101,6 +101,14 @@ Audience: personal exploration.
   gzip on Pages) loads in the background, then search is rebuilt to include
   abstracts. CDN libraries pinned with SRI: deck.gl, MiniSearch, KaTeX,
   vega, vega-lite, vega-embed.
+- **Header and navigation**: the site is titled "InterPore Explorer". The mark is a
+  one-colour redrawing of the InterPore logo (cube with a sphere seen through a
+  hole in each face); `logo.js` draws it in 3D as SVG each frame and it spins on
+  drag (static SVG fallback in the HTML; `favicon.svg` is the same mark). Clicking
+  it or Ctrl+Home resets the explorer. View state (view, search, years, format,
+  session, topics, sort, open abstract) lives in the hash (`#v=map&q=…&id=…`; old
+  `#<id>` and `#history` links still work); quick successive changes replace the
+  history entry, others push one. Keys: `/`, Esc, J/K, R, M, Ctrl+Home, `?` (dialog).
 - Network: fetching needs events.interpore.org and interpore.org; the
   embedding model comes from Hugging Face.
 
