@@ -1459,12 +1459,14 @@ async function main() {
       if (state.view === "history") setView("list");
       $("search").focus();
       $("search").select();
-    } else if ((e.key === "PageDown" || e.key === "PageUp") && state.selected && $("detail").classList.contains("wide") && state.view !== "history") {
-      // The expanded abstract covers the list, so paging scrolls the abstract.
+    } else if (["PageDown", "PageUp", "Home", "End"].includes(e.key) && state.selected && $("detail").classList.contains("wide") && state.view !== "history") {
+      // The expanded abstract covers the list, so paging (and Home/End) scrolls the abstract.
       e.preventDefault();
       const body = $("detail").querySelector(".d-body");
-      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      body.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * body.clientHeight * 0.9, behavior: smooth ? "smooth" : "auto" });
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (e.key === "Home") body.scrollTo({ top: 0, behavior });
+      else if (e.key === "End") body.scrollTo({ top: body.scrollHeight, behavior });
+      else body.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * body.clientHeight * 0.9, behavior });
     } else if (e.key === "Escape") select(null);
     else if (e.key.toLowerCase() === "f" && state.selected && state.view !== "history") setWide(!$("detail").classList.contains("wide"));
     else if (VIEW_KEYS[e.key.toLowerCase()]) setView(VIEW_KEYS[e.key.toLowerCase()]);
