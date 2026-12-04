@@ -1,4 +1,4 @@
-# InterPore Abstracts Explorer
+# InterPore Explorer
 
 > An explorer for 8,115 abstracts of the annual meetings of the International Society for Porous Media (InterPore), 2016–2026: flow, transport and mechanics in natural and industrial porous media, grouped by topic. InterPore publishes abstracts, not full papers; each entry links to its page on events.interpore.org (2018 on) or its page in the book of abstracts (2016, 2017).
 

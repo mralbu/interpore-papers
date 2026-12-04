@@ -1,4 +1,4 @@
-# InterPore Abstracts Explorer: all abstracts
+# InterPore Explorer: all abstracts
 
 > All 8,115 abstracts, one line each: title (linked to the source), ID, year, authors and mini-symposium. Grouped by topic (largest first), newest first.
 

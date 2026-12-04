@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InterPore Abstracts Explorer</title>
+  <title>InterPore Explorer</title>
   <meta name="description" content="Explore the abstracts of the InterPore annual meetings (International Conference on Porous Media, 2016–2026) as a list, a topic map and a history of the conference since 2009.">
   <script>
     // Apply a saved light/dark choice before first paint (no flash); otherwise follow the system.
@@ -25,7 +25,9 @@
 </head>
 <body>
   <header class="bar">
-    <h1>InterPore Abstracts Explorer</h1>
+    <!-- Home: resets search, filters, selection and view (also Ctrl+Home). The mark is
+         this site's own (grains around a pore), not the society's logo. -->
+    <h1><a id="home" class="brand" href="./" title="InterPore Explorer: back to the start (Ctrl+Home)"><svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><g fill="var(--bg)"><circle cx="10.5" cy="10.5" r="5.1"/><circle cx="21.5" cy="10.5" r="5.1"/><circle cx="10.5" cy="21.5" r="5.1"/><circle cx="21.5" cy="21.5" r="5.1"/></g></svg><span>InterPore Explorer</span></a></h1>
     <nav class="views" role="tablist" aria-label="View">
       <button role="tab" data-view="list" aria-selected="true">List</button>
       <button role="tab" data-view="map" aria-selected="false">Map</button>
@@ -48,7 +50,7 @@
   <aside id="controls" class="panel">
     <label class="field">
       <span>Search</span>
-      <input id="search" type="search" placeholder="title, author, affiliation, session, ID…" autocomplete="off">
+      <input id="search" type="search" placeholder="title, author, affiliation, session, ID…  ( / )" autocomplete="off">
     </label>
     <ol id="results" class="results map-only"></ol>
 

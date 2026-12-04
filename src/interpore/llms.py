@@ -65,7 +65,7 @@ def _session(p: dict) -> str:
 def index(papers: list[dict], groups, files: dict[int, str]) -> str:
     years = sorted({p["year"] for p in papers})
     lines = [
-        "# InterPore Abstracts Explorer",
+        "# InterPore Explorer",
         "",
         f"> An explorer for {len(papers):,} abstracts of the annual meetings of the "
         f"International Society for Porous Media (InterPore), {years[0]}–{years[-1]}: flow, "
@@ -143,7 +143,7 @@ def full_line(p: dict) -> str:
 
 def full(papers: list[dict], groups) -> str:
     lines = [
-        "# InterPore Abstracts Explorer: all abstracts",
+        "# InterPore Explorer: all abstracts",
         "",
         f"> All {len(papers):,} abstracts, one line each: title (linked to the source), ID, "
         "year, authors and mini-symposium. Grouped by topic (largest first), newest first.",

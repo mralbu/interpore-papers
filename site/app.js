@@ -1,4 +1,4 @@
-// InterPore Abstracts Explorer: plain JS, no build step.
+// InterPore Explorer: plain JS, no build step.
 // Data: data/papers.json + data/topics.json first, then data/abstracts.json in the
 // background; data/history.json + data/charts/*.json when the History view opens.
 // All abstract text is untrusted: it only ever goes into the DOM via textContent
@@ -533,6 +533,29 @@ function focus(id, minZoom = 1.2) {
       transitionDuration: 500,
     },
   });
+}
+
+// Back to the entry view: no search, every filter cleared, nothing selected, the
+// list from the top and the map zoomed out. Widths, theme and reading mode stay.
+function resetApp() {
+  $("search").value = "";
+  $("search").blur();
+  state.matches = state.hitRank = state.hits = null;
+  $("sort").querySelector('[value="relevance"]').disabled = true;
+  $("sort").value = state.sort = "newest";
+  state.format = $("format").value = "";
+  state.hiddenTopics.clear();
+  state.topics.sync?.();
+  state.session = null;
+  $("session-field").hidden = true;
+  const years = state.papers.map((p) => p.year);
+  setYears(Math.min(...years), Math.max(...years)); // renders
+  select(null);
+  history.replaceState(null, "", location.pathname);
+  deck?.setProps({ initialViewState: { target: [WORLD / 2, WORLD / 2, 0], zoom: state.zoom, minZoom: state.zoom - 1, maxZoom: 7, transitionDuration: 400 } });
+  setView("list");
+  $("list-view").scrollTop = 0;
+  render();
 }
 
 // ---- List view -------------------------------------------------------------
@@ -1289,9 +1312,23 @@ async function main() {
     $("d-copy").textContent = (await copyText(location.href)) ? "Copied" : "Copy failed";
     setTimeout(() => ($("d-copy").textContent = "Copy link"), 1500);
   });
+  $("home").addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab etc.
+    e.preventDefault();
+    resetApp();
+  });
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, select, textarea")) return;
-    if (e.key === "Escape") select(null);
+    if (e.key === "Home" && (e.ctrlKey || e.metaKey) && !e.target.matches("textarea, input:not([type=search])")) {
+      e.preventDefault();
+      return resetApp();
+    }
+    if (e.target.matches("input, select, textarea") || e.target.isContentEditable) return;
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      if (state.view === "history") setView("list");
+      $("search").focus();
+      $("search").select();
+    } else if (e.key === "Escape") select(null);
     else if (e.key === "r" && state.selected) setWide(!$("detail").classList.contains("wide"));
     else if (e.key === "m" && state.selected) showOnMap(state.selected);
   });

@@ -64,6 +64,13 @@ a { color: var(--accent); }
 .links .gh { display: grid; place-items: center; }
 .links .gh:hover { text-decoration: none; }
 .bar h1 a { color: inherit; text-decoration: none; }
+/* Brand: the site mark + name, a link home (app.js turns it into a reset on the explorer). */
+.brand { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; border-radius: 8px; }
+.brand .logo { flex-shrink: 0; display: block; transition: transform .2s ease; }
+.brand:hover .logo { transform: rotate(-8deg) scale(1.05); }
+.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 520px) { .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (prefers-reduced-motion: reduce) { .brand .logo { transition: none; } }
 .about-link { display: inline-flex; align-items: center; }
 /* About is an icon at every width; the word stays for screen readers. */
 .about-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
