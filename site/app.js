@@ -512,6 +512,7 @@ function showOnMap(id) {
 function setWide(on) {
   $("detail").classList.toggle("wide", on);
   $("wide").setAttribute("aria-pressed", on);
+  $("wide").title = on ? "Restore (F)" : "Expand (F)";
   const p = state.byId.get(state.selected);
   if (p) renderAuthors(p);
   try {
@@ -1459,6 +1460,7 @@ async function main() {
       $("search").focus();
       $("search").select();
     } else if (e.key === "Escape") select(null);
+    else if (e.key.toLowerCase() === "f" && state.selected && state.view !== "history") setWide(!$("detail").classList.contains("wide"));
     else if (VIEW_KEYS[e.key.toLowerCase()]) setView(VIEW_KEYS[e.key.toLowerCase()]);
   });
   $("keys-open").addEventListener("click", () => $("keys").showModal());

@@ -108,7 +108,7 @@ Audience: personal exploration.
   it or Ctrl+Home resets the explorer. View state (view, search, years, format,
   session, topics, sort, open abstract) lives in the hash (`#v=map&q=…&id=…`; old
   `#<id>` and `#history` links still work); quick successive changes replace the
-  history entry, others push one. Keys: `/`, Esc, L/M/H (views), ↑/↓ (step through abstracts; not in History),
+  history entry, others push one. Keys: `/`, Esc, L/M/H (views), ↑/↓ (step through abstracts; not in History), F (expand/restore the abstract),
   Ctrl+Home, `?` (dialog). "Show on map" zooms to 2× the overview.
 - Network: fetching needs events.interpore.org and interpore.org; the
   embedding model comes from Hugging Face.
