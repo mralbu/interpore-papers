@@ -770,6 +770,8 @@ function setupList() {
   });
 }
 
+const VIEW_KEYS = { l: "list", m: "map", h: "history" };
+
 function setView(view) {
   state.view = view;
   document.body.classList.toggle("map", view === "map");
@@ -1457,6 +1459,7 @@ async function main() {
       $("search").focus();
       $("search").select();
     } else if (e.key === "Escape") select(null);
+    else if (VIEW_KEYS[e.key.toLowerCase()]) setView(VIEW_KEYS[e.key.toLowerCase()]);
   });
   $("keys-open").addEventListener("click", () => $("keys").showModal());
   $("keys").addEventListener("click", (e) => {
