@@ -1459,6 +1459,12 @@ async function main() {
       if (state.view === "history") setView("list");
       $("search").focus();
       $("search").select();
+    } else if ((e.key === "PageDown" || e.key === "PageUp") && state.selected && $("detail").classList.contains("wide") && state.view !== "history") {
+      // The expanded abstract covers the list, so paging scrolls the abstract.
+      e.preventDefault();
+      const body = $("detail").querySelector(".d-body");
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      body.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * body.clientHeight * 0.9, behavior: smooth ? "smooth" : "auto" });
     } else if (e.key === "Escape") select(null);
     else if (e.key.toLowerCase() === "f" && state.selected && state.view !== "history") setWide(!$("detail").classList.contains("wide"));
     else if (VIEW_KEYS[e.key.toLowerCase()]) setView(VIEW_KEYS[e.key.toLowerCase()]);
