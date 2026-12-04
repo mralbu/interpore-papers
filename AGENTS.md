@@ -104,7 +104,7 @@ Audience: personal exploration.
 - **Header and navigation**: the site is titled "InterPore Explorer". The mark is a
   one-colour redrawing of the InterPore logo (cube with a sphere seen through a
   hole in each face); `logo.js` draws it in 3D as SVG each frame and it spins on
-  drag (static SVG fallback in the HTML; `favicon.svg` is the same mark). Clicking
+  drag (a one-time nudge after load until someone has spun it; `?` dialog mentions it) (static SVG fallback in the HTML; `favicon.svg` is the same mark). Clicking
   it or Ctrl+Home resets the explorer. View state (view, search, years, format,
   session, topics, sort, open abstract) lives in the hash (`#v=map&q=…&id=…`; old
   `#<id>` and `#history` links still work); quick successive changes replace the

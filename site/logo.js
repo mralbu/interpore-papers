@@ -91,7 +91,12 @@
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.moved += Math.abs(dx) + Math.abs(dy);
-    if (drag.moved > 4) dragged = true;
+    if (drag.moved > 4 && !dragged) {
+      dragged = true;
+      try {
+        localStorage.setItem("logoSpun", "1"); // found it: no more nudges
+      } catch {}
+    }
     vx = dx;
     vy = dy;
     turn(dx, dy);
@@ -110,6 +115,27 @@
     e.stopImmediatePropagation();
   }, true);
   link?.addEventListener("dragstart", (e) => e.preventDefault());
+
+  // Until someone has spun it, a small turn and back shortly after load hints that
+  // it can be turned (skipped with reduced motion).
+  let spun = false;
+  try {
+    spun = localStorage.getItem("logoSpun") === "1";
+  } catch {}
+  if (!spun && !reduce.matches) {
+    setTimeout(() => {
+      if (drag || frame) return;
+      const t0 = performance.now(), ms = 1400;
+      const nudge = (now) => {
+        if (drag) return void (frame = 0);
+        const k = Math.min(1, (now - t0) / ms);
+        rot = k < 1 ? mul(ry(0.6 * Math.sin(Math.PI * k) * (1 - k * 0.3)), HOME) : HOME;
+        draw();
+        frame = k < 1 ? requestAnimationFrame(nudge) : 0;
+      };
+      frame = requestAnimationFrame(nudge);
+    }, 1500);
+  }
 
   // Back to the resting view with a turn about the vertical axis (a quarter turn when
   // already there: the cube looks the same, so it reads as a spin).
