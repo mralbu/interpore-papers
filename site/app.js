@@ -502,7 +502,7 @@ function showOnMap(id) {
   if (!p) return;
   setWide(false);
   setView("map");
-  focus(id, 3);
+  focus(id, state.zoom + 1, true);
   if (!visible(p)) {
     $("d-map").textContent = "Hidden by filters";
     setTimeout(() => ($("d-map").textContent = "Show on map"), 1800);
@@ -519,13 +519,14 @@ function setWide(on) {
   } catch {}
 }
 
-function focus(id, minZoom = 1.2) {
+// Select an abstract and centre the map on it, at least at minZoom (exactly, if exact).
+function focus(id, minZoom = 1.2, exact = false) {
   const p = state.byId.get(id);
   if (!p) return;
   if (state.view === "history") setView("list");
   select(id);
   scrollListTo(id);
-  const zoom = Math.max(state.mapView?.zoom ?? 0, minZoom);
+  const zoom = exact ? minZoom : Math.max(state.mapView?.zoom ?? 0, minZoom);
   const covered = innerWidth > 760 ? state.widths.right + 24 : 0;
   deck.setProps({
     initialViewState: {
@@ -1391,7 +1392,7 @@ async function main() {
     parent: $("map"),
     views: new window.deck.OrthographicView({ flipY: false }),
     initialViewState: { target: [WORLD / 2, WORLD / 2, 0], zoom, minZoom: zoom - 1, maxZoom: 7 },
-    controller: { doubleClickZoom: true },
+    controller: { doubleClickZoom: true, keyboard: false }, // arrows step through abstracts
     onViewStateChange: ({ viewState }) => {
       state.mapView = viewState;
       updateLabels();
@@ -1446,18 +1447,16 @@ async function main() {
     if (e.key === "?") {
       e.preventDefault();
       $("keys").showModal();
-    } else if (e.key === "j" || e.key === "k") {
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && state.view !== "history") {
+      // Step through abstracts (the History view keeps arrows for scrolling).
       e.preventDefault();
-      if (state.view === "history") setView("list");
-      step(e.key === "j" ? 1 : -1);
+      step(e.key === "ArrowDown" ? 1 : -1);
     } else if (e.key === "/") {
       e.preventDefault();
       if (state.view === "history") setView("list");
       $("search").focus();
       $("search").select();
     } else if (e.key === "Escape") select(null);
-    else if (e.key === "r" && state.selected) setWide(!$("detail").classList.contains("wide"));
-    else if (e.key === "m" && state.selected) showOnMap(state.selected);
   });
   $("keys-open").addEventListener("click", () => $("keys").showModal());
   $("keys").addEventListener("click", (e) => {
