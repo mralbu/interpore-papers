@@ -7,3 +7,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+
+# Local demo recordings
+/docs/video/*.webm
+/docs/video/*.mp4

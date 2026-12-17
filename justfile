@@ -58,3 +58,15 @@ check:
     uv run pytest -q
     uv run ruff check src tests
     uv run ruff format --check src tests
+
+# Record a walkthrough of the local site in docs/video (requires ffmpeg)
+demo-video *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd docs/video
+    if [[ -n ${PLAYWRIGHT_BROWSERS_PATH:-} ]] && command -v shot-scraper >/dev/null; then
+        run=(shot-scraper)
+    else
+        run=(uvx shot-scraper)
+    fi
+    "${run[@]}" video storyboard.yml --mp4 {{args}}

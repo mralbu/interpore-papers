@@ -1,0 +1,93 @@
+# Run with just demo-video. Serve only the published files.
+output: interpore-dark.webm
+server: python3 -m http.server 8765 --bind 127.0.0.1 --directory ../../site
+url: 'http://127.0.0.1:8765/#v=map'
+viewport: {width: 1600, height: 900}
+cursor: true
+wait_for: '#map canvas'
+wait: 3
+javascript: |
+  if (document.querySelector("#theme").getAttribute("aria-checked") !== "true") document.querySelector("#theme").click();
+  new Promise(resolve => setTimeout(resolve, 800));
+scenes:
+  - name: See all topics on the map
+    do:
+      - pause: 5
+      - click: 'button[data-view="list"]'
+
+  - name: Browse the collection
+    do:
+      - pause: 2
+      - click: '#search'
+      - type: {into: '#search', text: 'hydrogen storage', delay_ms: 115}
+      - pause: 2
+
+  - name: Read a matching abstract
+    do:
+      - click: '#list .card >> nth=0'
+      - wait_for: '#d-abstract:not(:empty)'
+      - pause: 3
+
+  - name: Locate the abstract on the topic map
+    do:
+      - click: '#d-map'
+      - wait_for: '#map canvas'
+      - pause: 3
+      - fill: {into: '#search', text: ''}
+      - pause: 2
+
+  - name: Compare related work and follow a neighboring abstract
+    do:
+      - js: document.querySelector('#d-abstract').scrollIntoView({behavior:'smooth'})
+      - pause: 2
+      - js: document.querySelector('#detail .related').scrollIntoView({behavior:'smooth'})
+      - pause: 3
+      - click: 'button[data-tab="people"]'
+      - pause: 3
+      - click: 'button[data-tab="similar"]'
+      - pause: 1.5
+      - click: '#d-related li:first-child'
+      - pause: 4
+      - js: document.querySelector('#detail .related').scrollIntoView({behavior:'smooth'})
+      - pause: 2
+      - click: '#d-related li:nth-child(2)'
+      - pause: 3
+      - click: '#close'
+
+  - name: Explore meeting history
+    do:
+      - click: 'button[data-view="history"]'
+      - wait_for: '[data-chart="abstracts"] .vega-embed svg.marks'
+      - pause: 3
+      - js: document.querySelector('[data-chart="authors"]').scrollIntoView({behavior:'smooth',block:'center'})
+      - pause: 3
+      - js: document.querySelector('[data-chart="topics"]').scrollIntoView({behavior:'smooth',block:'center'})
+      - pause: 4
+
+  - name: Return to the full map and flick the cube
+    do:
+      - click: '#home'
+      - click: 'button[data-view="map"]'
+      - pause: 1
+      - js: |
+          (async () => {
+            const logo = document.querySelector('#home .logo');
+            const box = logo.getBoundingClientRect();
+            let x = box.left + box.width / 2, y = box.top + box.height / 2;
+            // The logo listens to pointer events, the recording cursor to mouse events.
+            function send(action) {
+              const opts = {clientX: x, clientY: y, bubbles: true, pointerId: 1,
+                            pointerType: 'mouse', buttons: action === 'up' ? 0 : 1};
+              logo.dispatchEvent(new PointerEvent('pointer' + action, opts));
+              logo.dispatchEvent(new MouseEvent('mouse' + action, opts));
+            }
+            send('down');
+            for (const dx of [1, 2, 4, 6, 9, 12, 15, 18]) {
+              await new Promise(resolve => setTimeout(resolve, 35));
+              x += dx;
+              y += dx / 3;
+              send('move');
+            }
+            send('up');
+          })()
+      - pause: 3

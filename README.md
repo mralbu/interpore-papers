@@ -85,6 +85,18 @@ commit `site/` and push to `main`; `.github/workflows/pages.yml` checks the
 published file types and sizes and deploys to GitHub Pages (Settings → Pages →
 Source: GitHub Actions).
 
+## Demo video
+
+Run `just demo-video` to record a dark-mode tour of the topic map, search, related abstracts and meeting
+history. The recipe starts a temporary server for `site/` on 127.0.0.1:8765.
+It needs FFmpeg on PATH and network access for the site's CDN libraries.
+On first use, install Chromium with `uvx shot-scraper install`.
+
+Edit [the storyboard](docs/video/storyboard.yml) to change the scenes or
+timing. The recording lands in `docs/video/` as `interpore-dark.webm` and
+`interpore-dark.mp4`. Both are ignored by Git. To keep another take, run
+`just demo-video -o take2.webm`.
+
 ## Development
 
 `just check` runs pytest and ruff. Design notes, source quirks and decisions
